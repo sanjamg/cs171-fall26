@@ -1,0 +1,153 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,enumerate,xcolor}
+\usepackage[left=1in,right=1in,top=0.85in,bottom=0.85in]{geometry}
+\usepackage{fancyhdr,hyperref}
+\pagestyle{fancy}
+\setlength{\headheight}{20pt}
+\setlength{\headsep}{20pt}
+\fancyhead[L]{\small CS 171, Fall 2026}
+\fancyhead[R]{\small Prof. Sanjam Garg}
+\begin{document}
+\section*{CS 171: Problem Set 9}
+
+\section{Lowering the Signing Threshold (10 Points)}
+Recall from lecture that a $t$-out-of-$n$ threshold BLS signature scheme consists of four algorithms: $\mathsf{Gen}$, $\mathsf{Sign}$, $\mathsf{Combine}$, and $\mathsf{Verify}$. Any $t$ parties can jointly produce an ordinary BLS signature under a single public key.
+
+Fix public parameters $(\mathbb G,\mathbb G_T,q,g,e,H)$, where $\mathbb G$ and $\mathbb G_T$ have prime order $q$, $g$ generates $\mathbb G$, $e:\mathbb G\times\mathbb G\to\mathbb G_T$ is an efficiently computable, nondegenerate bilinear map, and $H:\{0,1\}^*\to\mathbb G$ is a hash function modeled as a random oracle. Recall that bilinearity means $e(u^a,w^b)=e(u,w)^{ab}$. Let $3\le t\le n<q$.
+
+\begin{enumerate}[1.]
+\item \textbf{Key generation: $\mathsf{Gen}(t,n)$.}
+A trusted dealer samples independent uniform $s,a_1,\ldots,a_{t-1}\in\mathbb Z_q$ and forms
+\[
+ f(X)=s+a_1X+\cdots+a_{t-1}X^{t-1}.
+\]
+It publishes the verification key $v=g^s$ and privately gives the signing share $s_i=f(i)$ to party $P_i$, for each $i\in\{1,\ldots,n\}$. The dealer does not participate in signing.
+
+\item \textbf{Partial signing: $\mathsf{Sign}(s_i,m)$.}
+Party $P_i$ returns the partial signature $\sigma_i=H(m)^{s_i}$.
+
+\item \textbf{Combining: $\mathsf{Combine}(m,\{(i,\sigma_i)\}_{i\in S})$.}
+Given partial signatures on the same message from distinct parties, choose any $t$ of their indices as $J\subseteq S$. If fewer than $t$ are supplied, return $\bot$. Compute the public Lagrange coefficients
+\[
+ \lambda_i^J=\prod_{\substack{k\in J\\k\ne i}}\frac{-k}{i-k}\in\mathbb Z_q
+ \quad\text{and output}\quad
+ \sigma=\prod_{i\in J}\sigma_i^{\lambda_i^J}.
+\]
+For honest partial signatures, interpolation gives $\sum_{i\in J}\lambda_i^J f(i)=f(0)=s$, so $\sigma=H(m)^s$.
+
+\item \textbf{Verification: $\mathsf{Verify}(v,m,\sigma)$.}
+Reject if $\sigma\notin\mathbb G$; otherwise accept exactly when
+\[
+ e(g,\sigma)=e(v,H(m)).
+\]
+An honestly generated signature passes because
+$e(g,H(m)^s)=e(g,H(m))^s=e(g^s,H(m))$.
+The verifier needs neither the individual partial signatures nor the identities of the participating signers.
+\end{enumerate}
+
+\paragraph{Changing the threshold.}
+A fixed set $T\subseteq\{1,\ldots,n\}$ of exactly $t$ parties wants to lower the signing threshold from $t$ to $t-1$, while keeping the same public key. These $t$ parties will send private messages to all $n$ parties, who will obtain new shares $s'_1,\ldots,s'_n$. The goal is that \emph{every} subset of $t-1$ parties can sign, including subsets containing parties from $T$.
+
+All parties follow the protocol honestly, and channels are private and authenticated. The protocol must not send an original share $s_i$ directly to another party or reconstruct $s$ at any party. You may use the correctness and perfect privacy of Shamir secret sharing from lecture.
+
+\newpage
+\begin{enumerate}[(a)]
+\item \textbf{(2 points)}
+Suppose $P_j$ publishes $s_j$. Explain why this does not achieve the stated requirement.
+
+\item \textbf{(5 points)}
+Let $\{\lambda_i\}_{i\in T}$ be the public Lagrange coefficients satisfying
+\[
+ s=f(0)=\sum_{i\in T}\lambda_i s_i.
+\]
+Complete the following protocol by filling in the boxes. Specify all random choices and their distributions.
+\begin{enumerate}[1.]
+\item Each party $P_i$ with $i\in T$ uses its original share $s_i$, the public coefficients, and fresh private randomness to construct a polynomial
+\[
+ Q_i(X)=\boxed{\phantom{\displaystyle\sum_{k=1}^{t-1} a_{i,k}X^k+a_{i,0}}}.
+\]
+Specify its degree and how each coefficient is chosen.
+\item Each $P_i$ with $i\in T$ privately sends to every $P_j$, for $j\in\{1,\ldots,n\}$, the value
+\[
+ M_{i,j}=\boxed{\phantom{\displaystyle Q_i(X)+\lambda_i s_i}}.
+\]
+A party keeps the value addressed to itself locally.
+\item Each party $P_j$, for $j\in\{1,\ldots,n\}$, computes its new share from the values it receives:
+\[
+ s'_j=\boxed{\phantom{\displaystyle\sum_{i\in T}\lambda_i M_{i,j}}}.
+\]
+\end{enumerate}
+Prove that the new shares are evaluations of a uniformly random polynomial $F$ of degree at most $t-2$ with $F(0)=s$.
+
+\item \textbf{(3 points)}
+Let $U\subseteq\{1,\ldots,n\}$ be any set of size $t-1$. Party $P_j$ in $U$ returns the partial signature $\tau_j=H(m)^{s'_j}$. Describe how to combine these $t-1$ partial signatures into a single signature $\sigma$ on $m$. Prove that $\sigma=H(m)^s$ and therefore passes the original verification algorithm under the unchanged public key $v=g^s$.
+
+\end{enumerate}
+
+
+\newpage
+\section{Blind BLS Signatures (10 Points)}
+Let us use the BLS signature scheme defined above, with public key $v=g^s$ and the original $t$-out-of-$n$ signing shares $s_i=f(i)$.
+
+A requester wants to obtain a signature on a message $m$ without revealing $m$ to the signers. Design a protocol in which the requester sends the same \emph{blinded} group element $B$ to a set $T$ of $t$ signers, and each signer returns one group element. The requester should then obtain an ordinary BLS signature on $m$, verifiable under the existing public key $v$. The requester knows no signing shares. All parties follow the protocol honestly.
+
+\begin{enumerate}[(a)]
+\item \textbf{(5 points)}
+Specify the randomness the requester samples, how it computes $B$, and how signer $P_i$ computes its response $\rho_i$ from $B$ and $s_i$. Briefly explain why the blinded request hides $m$ from the signers. A formal security proof is not required.
+
+\item \textbf{(5 points)}
+Describe how the requester combines the responses and removes the blinding to obtain a signature $\sigma$ on $m$, using only its own randomness and public information in addition to the responses. Prove that the resulting signature passes the original BLS verification algorithm.
+\end{enumerate}
+
+
+\newpage
+\section{Multiplication with Beaver Triples (10 Points)}
+Alice and Bob will receive private inputs $x,y\in\mathbb Z_q$, respectively, where $q>2$ is prime. They want to learn $z=xy$ while revealing nothing beyond their own input and $z$. Both parties are honest-but-curious: they follow the protocol but keep their entire views.
+
+There is a trusted dealer, but Alice and Bob can communicate with it only \emph{before they know their inputs}. The dealer can distribute randomness during this preprocessing phase. Once Alice and Bob receive $x$ and $y$, the dealer is no longer available: they can communicate only with each other. The preprocessing must therefore be independent of $x$ and $y$.
+
+\paragraph{Preprocessing.}
+Before Alice and Bob know their inputs, the trusted dealer samples independent uniform $a,b\in\mathbb Z_q$ and sets $c=ab$. It samples independent uniform $a_A,b_A,c_A\in\mathbb Z_q$. In part (a), you will specify Bob's shares so that
+\[
+ a_A+a_B=a,\qquad b_A+b_B=b,\qquad c_A+c_B=c=ab.
+\]
+The dealer privately gives $(a_A,b_A,c_A)$ to Alice and $(a_B,b_B,c_B)$ to Bob, and takes no further part. This is a shared \emph{Beaver triple}. The dealer does not collude with either party.
+
+\paragraph{Input sharing.}
+After receiving their inputs, Alice samples $x_B$ uniformly, sends it to Bob, and keeps $x_A=x-x_B$. Bob independently samples $y_A$ uniformly, sends it to Alice, and keeps $y_B=y-y_A$. Alice now holds $(x_A,y_A)$ and Bob holds $(x_B,y_B)$.
+
+\paragraph{Online multiplication.}
+Alice and Bob exchange
+\[
+ d_A=x_A-a_A,\quad e_A=y_A-b_A,
+ \qquad d_B=x_B-a_B,\quad e_B=y_B-b_B.
+\]
+Both compute $d=d_A+d_B=x-a$ and $e=e_A+e_B=y-b$. They will use these values and their triple shares to compute output shares $z_A,z_B$ locally, then exchange these shares to learn $z=z_A+z_B$.
+
+\begin{enumerate}[(a)]
+\item \textbf{(2 points)}
+Complete the dealer's construction by giving formulas for $a_B,b_B,c_B$. Check that the three pairs of shares sum to $a,b,c$ with $c=ab$.
+
+\item \textbf{(3 points)}
+Using $x=a+d$, $y=b+e$, and $c=ab$, derive an expression for $xy$. Give formulas for $z_A$ and $z_B$ using only values available to the corresponding party, and check that $z_A+z_B=xy$. Assign the public correction term to Alice only.
+
+\item \textbf{(3 points)}
+As we did in lecture, we will argue Alice's privacy by constructing a simulator that knows only her input $x$ and the output $z=xy$, but does not know Bob's input $y$.
+
+Alice's \emph{view} consists of her input, her own random choices, the values she receives from the dealer and Bob, and her output. We can write it as
+\[
+ \mathsf{view}_A=(x,\;x_B,\;a_A,b_A,c_A,\;y_A,d_B,e_B,z_B,\;z).
+\]
+Here $x_B$ is Alice's random choice; $(a_A,b_A,c_A)$ come from the dealer; and $y_A,d_B,e_B,z_B$ are the messages she receives from Bob. Her retained share $x_A$ and all her outgoing messages can be computed from these values.
+
+Given only $(x,z)$, what values should the simulator sample, and from which distributions? Explain how it computes the remaining entries of Alice's view. Briefly explain why this produces the same distribution as a real execution. An informal explanation is sufficient; you do not need to write a formal security game or give a simulator for Bob.
+
+\item \textbf{(2 points)}
+Suppose the parties use the \emph{same} shared Beaver triple in two executions on inputs $(x,y)$ and $(\widetilde{x},\widetilde{y})$, with fresh input-sharing randomness. Let $(d,e)$ and $(\widetilde d,\widetilde e)$ be the corresponding opened values.
+
+Show what relations between the inputs are exposed. Then give two choices of Alice's input pair $(x,\widetilde{x})$ such that Bob has the same inputs and receives the same legitimate outputs in both cases, but can distinguish the cases from his transcripts with certainty. Conclude that reusing the triple violates privacy.
+
+\end{enumerate}
+
+
+\end{document}

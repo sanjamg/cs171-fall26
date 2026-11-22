@@ -16,3 +16,6 @@ Nov 18
 Nov 19
 : **Lecture**{: .label .label-green } [Secure Multiparty Computation](assets/lectures/lec23.pdf)
     : Special Topics
+
+Nov 21
+: **Homework**{: .label .label-yellow } [Homework 9](assets/homework/hw-9-student.pdf) ([LaTeX Template](assets/homework/hw-9-student.tex))
