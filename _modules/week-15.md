@@ -3,7 +3,7 @@ title: Week 15
 ---
 
 Dec 1
-: **Lecture**{: .label .label-green } Special Topics
+: **Lecture**{: .label .label-green } [Special Topics](assets/lectures/lec25.pdf)
     : Special Topics
 
 Dec 3
