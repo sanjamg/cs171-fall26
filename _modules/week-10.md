@@ -7,8 +7,7 @@ Oct 27
     : KL 5.5, 12.4.2, and 12.5.2; Joy of Cryptography, [Ch. 12](https://joyofcryptography.com/ro/) and [Ch. 16](https://joyofcryptography.com/sig/)
 
 Oct 29
-: **Midterm**{: .label .label-red } Midterm II
-{% comment %}    : [Exam](assets/exams/mt2.pdf){% endcomment %}
+: **Midterm**{: .label .label-red } [Midterm II](assets/exams/midterm-2-2026.pdf)
 
 Oct 31
 : **Homework**{: .label .label-yellow } [Homework 6](assets/homework/hw6.pdf) ([LaTeX Template](assets/homework/hw6.tex))
