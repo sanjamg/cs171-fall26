@@ -7,5 +7,5 @@ Dec 1
     : Special Topics
 
 Dec 3
-: **Lecture**{: .label .label-green } Special Topics
+: **Lecture**{: .label .label-green } [Special Topics](assets/lectures/lec26.pdf)
     : Special Topics
